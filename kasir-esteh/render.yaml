@@ -1,0 +1,62 @@
+# Blueprint Render: backend login Kasir Es Teh (gratis, tanpa kartu).
+#
+# Satu web service Docker di region Singapore (terdekat Indonesia).
+# Database TIDAK memakai Render Postgres (gratisnya kedaluwarsa 30 hari),
+# melainkan Neon gratis: DATABASE_URL (pooled) dan DIRECT_URL (direct)
+# diisi manual di dashboard Render, tidak pernah masuk repo.
+#
+# Panduan lengkap langkah demi langkah: DEPLOY-RENDER-NEON.md
+
+services:
+  - type: web
+    name: kasir-esteh-api
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    # Migrasi Prisma dulu (memakai DIRECT_URL), baru server.
+    # Server membaca port dari env PORT yang disuntikkan Render.
+    dockerCommand: sh -c "npx prisma migrate deploy && node dist/src/server.js"
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Rahasia: diisi di dashboard Render saat Blueprint dibuat.
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      # Origin frontend web resmi yang diizinkan CORS. Boleh beberapa
+      # origin dipisah koma, contoh:
+      # https://kasir-esteh.vercel.app,https://kasir.tokoku.com
+      # (origin pertama dipakai untuk tautan reset password).
+      # Untuk tes awal isi alamat Render ini sendiri, contoh
+      # https://kasir-esteh-api.onrender.com — ganti bila frontend
+      # web sudah di-hosting di domain sendiri.
+      # APK (origin 'null') selalu diizinkan tanpa cookie.
+      - key: APP_ORIGIN
+        sync: false
+      # Frontend dan API beda domain di Render, jadi cookie refresh
+      # harus SameSite=None + Secure. COOKIE_DOMAIN dikosongkan
+      # (tidak diset) supaya cookie milik domain API sendiri.
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: COOKIE_SECURE
+        value: "true"
+      # Di belakang proxy Render: IP asli klien untuk rate limit.
+      - key: TRUST_PROXY
+        value: "1"
+      # SMTP reset password pemilik (opsional, boleh dikosongkan).
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
