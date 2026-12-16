@@ -1,0 +1,27 @@
+# Caddy: HTTPS otomatis + frontend statis + reverse proxy API.
+# DOMAIN diisi dari .env (docker-compose meneruskannya ke container caddy).
+# Contoh: DOMAIN=kasir.tokoku.com  -> APP_ORIGIN=https://kasir.tokoku.com
+# Tanpa DOMAIN, default localhost (sertifikat lokal, untuk uji di mesin sendiri).
+#
+# Satu domain untuk frontend + API supaya cookie refresh SameSite=Lax
+# berfungsi tanpa trik (spec bagian 2). Bila nanti mau dipisah jadi
+# app.tokoku.com + api.tokoku.com: buat dua blok situs, blok api hanya
+# reverse_proxy, dan isi COOKIE_DOMAIN=.tokoku.com di .env.
+
+{$DOMAIN:localhost} {
+	encode gzip
+
+	# Endpoint API diteruskan ke backend. Cookie refresh Path=/auth
+	# tetap cocok karena path tidak diubah.
+	@api path /auth/* /me /cashiers /cashiers/* /health
+	handle @api {
+		reverse_proxy api:3000
+	}
+
+	# Frontend statis (hasil build Vite di folder dist/).
+	handle {
+		root * /srv/frontend
+		try_files {path} /index.html
+		file_server
+	}
+}

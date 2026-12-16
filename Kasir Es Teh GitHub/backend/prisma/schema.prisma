@@ -1,0 +1,104 @@
+// Skema database Kasir Es Teh — setara SQL spec bagian 9.
+// Catatan: email TIDAK memakai citext. Email dinormalisasi lowercase+trim
+// di aplikasi sebelum disimpan/dicari, lalu unique biasa. Alasan: perilaku
+// sama untuk kebutuhan satu toko, tanpa ekstensi tambahan, dan Prisma
+// tidak punya tipe citext bawaan (harus Unsupported) yang menyulitkan query.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Runtime: connection string pooled (Neon: host berakhiran -pooler).
+  url = env("DATABASE_URL")
+  // Migrasi Prisma: connection string direct (tanpa -pooler), karena
+  // pooler PgBouncer mode transaksi tidak cocok untuk migrasi.
+  // Di Docker Compose/lokal, DIRECT_URL diisi sama dengan DATABASE_URL.
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  OWNER
+  CASHIER
+}
+
+model Shop {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  // Selalu true dan unik: database menolak toko kedua (spec 8.14).
+  // Check constraint (singleton) ada di migrasi SQL.
+  singleton Boolean  @unique @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  users     User[]
+
+  @@map("shops")
+}
+
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  shopId             String    @map("shop_id") @db.Uuid
+  shop               Shop      @relation(fields: [shopId], references: [id])
+  fullName           String    @map("full_name")
+  // Selalu lowercase (dinormalisasi di aplikasi).
+  email              String    @unique
+  passwordHash       String    @map("password_hash")
+  role               Role
+  isActive           Boolean   @default(true) @map("is_active")
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  tokenVersion       Int       @default(0) @map("token_version")
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+
+  @@index([shopId, role])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Satu keluarga per login perangkat; rotasi tetap di keluarga yang sama.
+  familyId  String    @map("family_id") @db.Uuid
+  // SHA-256 hex dari token mentah; token mentah tidak pernah disimpan.
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  userAgent String?   @map("user_agent")
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model LoginAttempt {
+  id        BigInt   @id @default(autoincrement())
+  // Email ternormalisasi lowercase; boleh null bila body tidak valid.
+  email     String?
+  // Disimpan sebagai text (bukan inet) supaya Prisma bisa query langsung;
+  // isinya tetap alamat IP dari req.ip. Index sama seperti spec.
+  ip        String?
+  success   Boolean
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+  @@map("login_attempts")
+}
