@@ -54,6 +54,9 @@ import type {
 export const MAX_IMAGE_CHARS = 600_000;
 const CHUNK_SIZE = 200;
 const PULL_LIMIT = 500;
+// Batas ukuran satu kiriman push: di bawah batas body Vercel
+// Functions 4,5 MB (foto produk membuat batch cepat membengkak).
+const MAX_PUSH_BYTES = 3_200_000;
 export const SETTINGS_ROW_ID = 'settings';
 
 type CategorySnap = { hash: string; name: string; updatedAt: number };
@@ -571,7 +574,7 @@ export function computeDiff(
   }
 
   return {
-    chunks,
+    chunks: splitChunksByBytes(chunks),
     entityCount:
       categories.length +
       products.length +
@@ -581,6 +584,58 @@ export function computeDiff(
       (settingsPayload ? 1 : 0),
     absorbedAdjustmentIds,
   };
+}
+
+type Chunk = { body: PushBody; effects: ChunkEffects };
+
+/**
+ * Pecah chunk push yang JSON-nya melebihi MAX_PUSH_BYTES menjadi
+ * beberapa kiriman lebih kecil, membelah array entitas terbesar dan
+ * effects pasangannya di titik yang sama. Settings hanya ikut potongan
+ * pertama. Chunk satu entitas yang tetap besar dibiarkan (foto sudah
+ * dibatasi MAX_IMAGE_CHARS, jadi tidak akan melewati batas platform).
+ */
+function splitChunksByBytes(chunks: Chunk[]): Chunk[] {
+  const out: Chunk[] = [];
+  const kinds = [
+    'categories',
+    'products',
+    'discountCodes',
+    'orders',
+    'stockAdjustments',
+  ] as const;
+  const split = (chunk: Chunk): void => {
+    const size = JSON.stringify(chunk.body).length;
+    const total = kinds.reduce((sum, k) => sum + chunk.body[k].length, 0);
+    if (size <= MAX_PUSH_BYTES || total <= 1) {
+      out.push(chunk);
+      return;
+    }
+    const kind = kinds.reduce((a, b) =>
+      chunk.body[a].length >= chunk.body[b].length ? a : b,
+    );
+    const half = Math.ceil(chunk.body[kind].length / 2);
+    const first: Chunk = {
+      body: { ...chunk.body, [kind]: chunk.body[kind].slice(0, half) },
+      effects: { ...chunk.effects, [kind]: chunk.effects[kind].slice(0, half) },
+    };
+    const second: Chunk = {
+      body: {
+        ...chunk.body,
+        [kind]: chunk.body[kind].slice(half),
+        settings: null,
+      },
+      effects: {
+        ...chunk.effects,
+        [kind]: chunk.effects[kind].slice(half),
+        settings: null,
+      },
+    };
+    split(first);
+    split(second);
+  };
+  for (const chunk of chunks) split(chunk);
+  return out;
 }
 
 function applyEffects(snapshot: Snapshot, effects: ChunkEffects): void {

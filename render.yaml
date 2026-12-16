@@ -31,7 +31,7 @@ services:
         sync: false
       # Origin frontend web resmi yang diizinkan CORS. Boleh beberapa
       # origin dipisah koma, contoh:
-      # https://kasir-esteh.vercel.app,https://kasir.tokoku.com
+      # https://kasir-es-teh-github.vercel.app,https://kasir.tokoku.com
       # (origin pertama dipakai untuk tautan reset password).
       # Untuk tes awal isi alamat Render ini sendiri, contoh
       # https://kasir-esteh-api.onrender.com — ganti bila frontend

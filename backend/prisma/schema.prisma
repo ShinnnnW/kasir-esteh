@@ -5,7 +5,9 @@
 // tidak punya tipe citext bawaan (harus Unsupported) yang menyulitkan query.
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // "native" untuk lokal/Docker, rhel untuk runtime Vercel Functions.
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {

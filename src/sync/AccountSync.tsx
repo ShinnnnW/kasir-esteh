@@ -207,6 +207,25 @@ function AuthForms() {
   );
 }
 
+
+/**
+ * Default alamat server di web Vercel: API jalan satu domain di /api,
+ * jadi kolomnya terisi origin sendiri + /api dan user tinggal simpan.
+ * Di APK (file://) dan localhost tidak ada default; APK diisi manual
+ * https://kasir-es-teh-github.vercel.app/api.
+ */
+function defaultServerText(): string {
+  try {
+    const { protocol, hostname, origin } = window.location;
+    if (protocol === 'https:' && hostname.endsWith('.vercel.app')) {
+      return `${origin}/api`;
+    }
+  } catch {
+    // abaikan, tanpa default
+  }
+  return '';
+}
+
 /** Panel Pengaturan > Akun & sync. */
 export function AccountSyncPanel() {
   const server = useSyncStore((s) => s.server);
@@ -225,11 +244,11 @@ export function AccountSyncPanel() {
   const toast = useUi((s) => s.toast);
   const askConfirm = useUi((s) => s.askConfirm);
 
-  const [serverText, setServerText] = useState(server);
+  const [serverText, setServerText] = useState(server || defaultServerText());
   const [checking, setChecking] = useState(false);
   const [serverMessage, setServerMessage] = useState('');
 
-  useEffect(() => setServerText(server), [server]);
+  useEffect(() => setServerText(server || defaultServerText()), [server]);
 
   const handleSaveServer = async () => {
     if (checking) return;
@@ -264,7 +283,7 @@ export function AccountSyncPanel() {
             id="akun-server"
             value={serverText}
             onChange={(e) => setServerText(e.target.value)}
-            placeholder="kasir.tokoku.id"
+            placeholder="kasir-es-teh-github.vercel.app/api"
             autoCapitalize="none"
             autoCorrect="off"
             inputMode="url"
@@ -280,8 +299,9 @@ export function AccountSyncPanel() {
           </button>
         </div>
         <p className="mt-1.5 text-sm text-tinta/65">
-          Tulis domainnya saja juga bisa, https ditambahkan otomatis.
-          Kosongkan untuk mematikan sync.
+          Di web Vercel alamatnya sudah terisi sendiri, tinggal simpan. Di
+          APK isi https://kasir-es-teh-github.vercel.app/api. Kosongkan
+          untuk mematikan sync.
         </p>
         {serverMessage && (
           <p className="mt-2 rounded-tombol bg-es px-4 py-3 text-sm font-semibold text-daun">

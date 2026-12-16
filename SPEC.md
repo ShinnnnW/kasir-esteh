@@ -395,7 +395,7 @@ src/
 
 ## 11. Di Luar Cakupan (untuk sekarang)
 
-Multi-cabang, printer struk, rating dan favorit produk, laporan laba rugi, pembayaran Debit/e-wallet lain (chip hanya ditampilkan nonaktif), verifikasi pembayaran otomatis (masuk Fase 7). Pembayaran Tunai sudah aktif sejak permintaan user 2026-12-16 (lihat 5.4). Login Pemilik/Kasir dan sinkronisasi antar-device (web + APK) aktif sejak v3.0 permintaan user 2026-12-17: akun opsional, mode tanpa akun tetap lokal, sync offline-first (produk/kategori/stok/kode diskon/order/pengaturan toko), stok bergerak lewat peristiwa order lunas dan penyesuaian stok (bukan timpa angka), nomor order harian ditetapkan server saat tersinkron. Detail di README bagian "Akun & sync antar-device" dan DEPLOY-RENDER-NEON.md.
+Multi-cabang, printer struk, rating dan favorit produk, laporan laba rugi, pembayaran Debit/e-wallet lain (chip hanya ditampilkan nonaktif), verifikasi pembayaran otomatis (masuk Fase 7). Pembayaran Tunai sudah aktif sejak permintaan user 2026-12-16 (lihat 5.4). Login Pemilik/Kasir dan sinkronisasi antar-device (web + APK) aktif sejak v3.0 permintaan user 2026-12-17: akun opsional, mode tanpa akun tetap lokal, sync offline-first (produk/kategori/stok/kode diskon/order/pengaturan toko), stok bergerak lewat peristiwa order lunas dan penyesuaian stok (bukan timpa angka), nomor order harian ditetapkan server saat tersinkron. Hosting jalur utama: backend Express sebagai Vercel Function `/api/*` satu project dengan web kasir + database Neon (tanpa kartu; Render tetap minta kartu di akun pemilik, jadi hanya alternatif). Detail di README bagian "Akun & sync antar-device" dan DEPLOY-RENDER-NEON.md.
 
 ## 12. Hal yang Perlu Diputuskan Pemilik
 
