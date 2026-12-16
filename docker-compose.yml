@@ -1,0 +1,91 @@
+# Deploy Kasir Es Teh: api + postgres + caddy (spec bagian 2 & 13 Fase G).
+#
+# Persiapan:
+#   1. Salin backend/.env.example menjadi .env di folder ini, isi nilainya
+#      (JWT_SECRET, POSTGRES_PASSWORD, APP_ORIGIN, DOMAIN, SMTP bila ada).
+#   2. Build frontend dulu sampai folder dist/ ada (npm run build di root).
+#   3. docker compose up -d --build
+#
+# Frontend dan API satu domain: Caddy menyajikan dist/ dan meneruskan
+# /auth, /me, /cashiers, /health ke api. Cookie refresh SameSite=Lax
+# langsung berfungsi. APP_ORIGIN = https://<DOMAIN>.
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kasir}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env}
+      POSTGRES_DB: ${POSTGRES_DB:-kasir_esteh}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kasir} -d ${POSTGRES_DB:-kasir_esteh}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    # Port database sengaja tidak dibuka ke luar.
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kasir}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kasir_esteh}
+      # Migrasi Prisma memakai DIRECT_URL; di Compose tidak ada pooler,
+      # jadi isinya sama dengan DATABASE_URL.
+      DIRECT_URL: postgresql://${POSTGRES_USER:-kasir}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kasir_esteh}
+      JWT_SECRET: ${JWT_SECRET:?Isi JWT_SECRET di .env (openssl rand -base64 48)}
+      APP_ORIGIN: ${APP_ORIGIN:?Isi APP_ORIGIN di .env, contoh https://kasir.tokoku.com}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      TRUST_PROXY: "1"
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    # Migrasi dulu, baru server. Gagal migrasi = container berhenti,
+    # terlihat di `docker compose logs api`.
+    command: sh -c "npx prisma migrate deploy && node dist/src/server.js"
+    ports:
+      # Hanya loopback untuk cek lokal; publik lewat Caddy.
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./dist:/srv/frontend:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
