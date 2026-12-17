@@ -4,9 +4,14 @@ Aplikasi kasir (POS) untuk usaha es teh UMKM. Jalan offline di tablet/HP
 dan langsung terbuka ke Home. Tanpa akun, data kasir (produk, stok,
 order, QRIS) tersimpan di browser/perangkat itu sendiri (IndexedDB),
 jadi tiap perangkat datanya sendiri-sendiri. Sejak v3.0 (permintaan
-pemilik 2026-12-17) ada **sync antar-device**: deploy backend sendiri
-(Render + Neon, panduannya di `DEPLOY-RENDER-NEON.md`), isi alamat
-server di **Pengaturan > Akun & sync**, buat akun pemilik, lalu login
+pemilik 2026-12-17) ada **sync antar-device**: backend Express yang
+sama jalan sebagai Vercel Function di `/api/*` satu project dengan
+web kasir (`https://kasir-es-teh-github.vercel.app`), databasenya
+Neon — jalur utama tanpa kartu, karena Render di akun pemilik tetap
+minta kartu (Render tinggal alternatif). Panduannya di
+`DEPLOY-RENDER-NEON.md`: buat tabel sekali di Neon SQL Editor pakai
+file SQL gabungan, isi Environment Variables di Vercel, redeploy,
+lalu buat akun pemilik di **Pengaturan > Akun & sync** dan login
 dengan akun yang sama di web device lain dan di APK — produk, stok,
 kode diskon, riwayat order, dan pengaturan toko jadi sama di semua
 device. Tanpa server/akun, aplikasi tetap jalan lokal seperti
@@ -99,19 +104,23 @@ pakai QR itu buat kasir.
 
 Sync bersifat opsional dan offline-first. Urutan menyalakannya:
 
-1. Deploy backend: database Neon, lalu backend di Render dari repo
-   GitHub yang sama. Panduan lengkapnya `DEPLOY-RENDER-NEON.md`.
-   Di Render, `APP_ORIGIN` diisi alamat web kasir (domain Vercel),
-   boleh beberapa alamat dipisah koma.
-2. Di aplikasi (web atau APK), buka **Pengaturan > Akun & sync**, isi
-   alamat server (alamat Render, contoh
-   `https://kasir-esteh-api.onrender.com`), lalu **Buat akun pemilik
-   pertama**. Data yang sudah ada di device itu diunggah sebagai data
-   awal toko.
-3. Di device lain (web di HP/PC lain, atau APK), isi alamat server
-   yang sama lalu **Masuk** dengan akun pemilik yang sama. Data toko
-   ditarik ke device itu; menu contoh yang namanya sama tidak
-   digandakan.
+1. Siapkan backend jalur utama Vercel + Neon (tanpa kartu; Render
+   hanya alternatif karena di akun pemilik tetap minta kartu):
+   jalankan file SQL gabungan sekali di Neon SQL Editor untuk membuat
+   tabel, isi Environment Variables di project Vercel
+   `kasir-es-teh-github` (Production), lalu redeploy dari tab
+   Deployments. Backend jalan di `/api/*` satu project dengan web.
+   Panduan lengkapnya `DEPLOY-RENDER-NEON.md`.
+2. Di web kasir device yang datanya paling lengkap, buka
+   **Pengaturan > Akun & sync**. Alamat server sudah terisi default
+   origin sendiri + `/api`
+   (`https://kasir-es-teh-github.vercel.app/api`), tinggal **Simpan
+   alamat server**, lalu **Buat akun pemilik pertama**. Data yang
+   sudah ada di device itu diunggah sebagai data awal toko.
+3. Di device lain: web caranya sama lalu **Masuk**; di APK isi alamat
+   server persis `https://kasir-es-teh-github.vercel.app/api`, simpan,
+   lalu **Masuk** dengan akun pemilik yang sama. Data toko ditarik ke
+   device itu; menu contoh yang namanya sama tidak digandakan.
 4. Sesudah login, sync jalan sendiri: saat aplikasi dibuka, setelah
    order selesai, saat internet kembali, dan berkala. Statusnya
    kelihatan kecil di header dan di **Pengaturan > Akun & sync**
@@ -149,15 +158,20 @@ cookie httpOnly; di APK, token sesi disimpan di penyimpanan privat
 aplikasi Android. Token tidak ikut backup/ekspor. Payload QRIS hanya
 tersinkron ke akun toko sendiri.
 
-Batas paket gratis: Render tidur setelah 15 menit nganggur dan
-bangunnya sekitar semenit, jadi sync/login pertama setelah lama bisa
-lambat. Kasir tetap bisa jualan offline; perubahan terkirim begitu
-server bangun dan internet ada.
+Batas paket gratis Vercel Hobby + Neon: tidak ada server tidur
+(serverless bangun per request, cold start mungkin beberapa detik;
+Neon juga bisa tidur saat nganggur), durasi function terbatas, dan
+body request/response maksimal sekitar 4,5 MB sehingga sync dipecah
+batch yang lebih kecil. Rate limit in-memory tidak konsisten
+antar-instance (lapisan tambahan saja) dan cleanup token jalan
+oportunistik. Kasir tetap bisa jualan offline; perubahan terkirim
+begitu internet ada.
 
-Update aplikasi web: unggah file yang berubah ke repo GitHub
-(**Add file > Upload files**, file lama bernama sama tertimpa), klik
-**Commit changes**, Vercel deploy ulang sendiri dan alamat web langsung
-versi baru. Data di browser tidak hilang karena update. APK di-update
+Update aplikasi web + backend: unggah file yang berubah ke repo
+GitHub (**Add file > Upload files**, file lama bernama sama
+tertimpa), klik **Commit changes**, Vercel deploy ulang sendiri dan
+alamat web langsung versi baru (frontend dan backend `/api/*` satu
+project). Data di browser tidak hilang karena update. APK di-update
 dengan memasang APK baru menimpa yang lama; data di HP tetap aman.
 
 ## Struktur folder
@@ -170,7 +184,8 @@ kasir-esteh/
 │   ├── assets/menu/      gambar menu yang dipakai aplikasi
 │   ├── services/payment/ logika QRIS
 │   └── db/ store/ utils/ data, state, dan alat bantu
-├── backend/              server akun & sync (Render + Neon)
+├── api/                  entry Vercel Function (/api/*, backend yang sama)
+├── backend/              server akun & sync (Vercel + Neon; Render alternatif)
 │   ├── src/              config, jobs, lib, middleware, modules
 │   ├── prisma/migrations/ riwayat perubahan database
 │   └── scripts/ tests/   alat bantu dan pengujian
@@ -192,7 +207,9 @@ pemilik: aplikasi membuat QR dinamis dengan nominal total order terisi
 otomatis (QR biasa yang bukan QRIS terbaca tetap bisa dipakai dengan
 nominal manual), lalu kasir mengonfirmasi manual setelah pembayaran
 masuk. Logikanya ada di `src/services/payment/`. Backend akun & sync:
-Node 22 + Express + Prisma + PostgreSQL (Neon), deploy Render.
+Node 22 + Express + Prisma + PostgreSQL (Neon), deploy utama sebagai
+Vercel Function `/api/*` satu project dengan frontend (tanpa kartu);
+Render + Neon tinggal alternatif, lihat `DEPLOY-RENDER-NEON.md`.
 
 ## Kode diskon
 

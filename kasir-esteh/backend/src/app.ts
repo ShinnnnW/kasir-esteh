@@ -81,9 +81,11 @@ export function createApp() {
   );
 
   // Sync antar-device: body bisa besar (produk bergambar, ratusan
-  // entitas), jadi limit khusus 8 MB hanya untuk /sync. Endpoint lain
+  // entitas), jadi limit khusus 4 MB hanya untuk /sync
+  // (di bawah batas body Vercel Functions 4,5 MB; frontend memecah
+  // batch push supaya tidak ditolak platform). Endpoint lain
   // tetap ±10 KB (spec 8.11).
-  app.use('/sync', express.json({ limit: '8mb' }), syncRouter);
+  app.use('/sync', express.json({ limit: '4mb' }), syncRouter);
   app.use(express.json({ limit: '10kb' }));
 
   app.use('/auth', authRouter);

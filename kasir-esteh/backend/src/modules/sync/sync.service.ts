@@ -565,8 +565,24 @@ export async function pullSync(
     orderBy: { seq: 'asc' },
     take: limit + 1,
   });
-  const hasMore = rows.length > limit;
-  const page = hasMore ? rows.slice(0, limit) : rows;
+  // Batas byte respons: Vercel Functions menolak respons > 4,5 MB,
+  // dan satu halaman pull bisa berisi banyak foto produk. Halaman
+  // dipotong sebelum melewati ~3,5 MB payload; sisanya diambil pull
+  // berikutnya lewat kursor (hasMore). Minimal satu perubahan selalu
+  // dikirim supaya kursor tetap maju.
+  const MAX_PULL_BYTES = 3_500_000;
+  let page = rows.slice(0, limit);
+  let bytes = 0;
+  let cut = page.length;
+  for (let i = 0; i < page.length; i++) {
+    bytes += JSON.stringify(page[i].payload ?? null).length + 128;
+    if (bytes > MAX_PULL_BYTES && i > 0) {
+      cut = i;
+      break;
+    }
+  }
+  page = page.slice(0, cut);
+  const hasMore = rows.length > page.length;
   return {
     changes: page.map((row) => ({
       seq: Number(row.seq),
