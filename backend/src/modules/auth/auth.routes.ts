@@ -1,15 +1,15 @@
 import { Router, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { asyncHandler, errors } from '../../middleware/errorHandler';
-import { requireAuth } from '../../middleware/requireAuth';
+import { asyncHandler, errors } from '../../middleware/errorHandler.js';
+import { requireAuth } from '../../middleware/requireAuth.js';
 import {
   REFRESH_COOKIE_NAME,
   clearRefreshCookie,
   setRefreshCookie,
-} from './tokens';
-import * as authService from './auth.service';
-import type { LoginResult } from './auth.service';
+} from './tokens.js';
+import * as authService from './auth.service.js';
+import type { LoginResult } from './auth.service.js';
 
 // ------------------------------------------------------------ rate limit ---
 

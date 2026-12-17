@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { Role } from '@prisma/client';
-import { errors } from './errorHandler';
+import { errors } from './errorHandler.js';
 
 /** Cek peran di server pada setiap endpoint (spec 8.13). */
 export function requireRole(...roles: Role[]) {

@@ -1,7 +1,7 @@
 import argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
-import { COMMON_PASSWORDS } from './common-passwords';
-import { AppError } from '../../middleware/errorHandler';
+import { COMMON_PASSWORDS } from './common-passwords.js';
+import { AppError } from '../../middleware/errorHandler.js';
 
 // Parameter argon2id sesuai spec 8.1: memory 19 MiB, iterasi 2, paralelisme 1.
 const ARGON_OPTIONS: argon2.Options = {

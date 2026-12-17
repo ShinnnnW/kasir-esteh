@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import type { CookieOptions, Response } from 'express';
-import { env } from '../../config/env';
+import { env } from '../../config/env.js';
 import type { Role } from '@prisma/client';
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 menit (spec bagian 5)

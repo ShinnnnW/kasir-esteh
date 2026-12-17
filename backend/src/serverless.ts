@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createApp } from './app';
-import { runCleanup } from './jobs/cleanup';
+import { createApp } from './app.js';
+import { runCleanup } from './jobs/cleanup.js';
 
 /**
  * Handler serverless (Vercel Functions).

@@ -13,9 +13,9 @@
  */
 import { randomBytes } from 'node:crypto';
 import readline from 'node:readline';
-import { prisma } from '../src/lib/prisma';
-import { assertPasswordPolicy, hashPassword } from '../src/modules/auth/password';
-import { normalizeEmail, revokeAllRefreshTokens } from '../src/modules/auth/auth.service';
+import { prisma } from '../src/lib/prisma.js';
+import { assertPasswordPolicy, hashPassword } from '../src/modules/auth/password.js';
+import { normalizeEmail, revokeAllRefreshTokens } from '../src/modules/auth/auth.service.js';
 
 function promptHidden(question: string): Promise<string> {
   return new Promise((resolve) => {

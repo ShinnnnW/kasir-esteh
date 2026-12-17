@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Prisma, type Role } from '@prisma/client';
-import { prisma } from '../../lib/prisma';
-import { AppError } from '../../middleware/errorHandler';
+import { prisma } from '../../lib/prisma.js';
+import { AppError } from '../../middleware/errorHandler.js';
 
 /**
  * Sinkronisasi antar-device (web Vercel + APK), satu toko.

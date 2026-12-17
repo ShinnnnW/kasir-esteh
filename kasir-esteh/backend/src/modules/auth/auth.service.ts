@@ -1,22 +1,22 @@
 import { randomUUID } from 'node:crypto';
 import { Prisma, type Shop, type User } from '@prisma/client';
-import { prisma } from '../../lib/prisma';
-import { appOrigins } from '../../config/env';
-import { AppError, errors } from '../../middleware/errorHandler';
+import { prisma } from '../../lib/prisma.js';
+import { appOrigins } from '../../config/env.js';
+import { AppError, errors } from '../../middleware/errorHandler.js';
 import {
   assertPasswordPolicy,
   hashPassword,
   verifyAgainstDummy,
   verifyPassword,
-} from './password';
+} from './password.js';
 import {
   REFRESH_TOKEN_TTL_MS,
   RESET_TOKEN_TTL_MS,
   generateOpaqueToken,
   hashOpaqueToken,
   signAccessToken,
-} from './tokens';
-import { sendPasswordResetEmail } from '../../lib/mailer';
+} from './tokens.js';
+import { sendPasswordResetEmail } from '../../lib/mailer.js';
 
 type Db = typeof prisma | Prisma.TransactionClient;
 type UserWithShop = User & { shop: Shop };

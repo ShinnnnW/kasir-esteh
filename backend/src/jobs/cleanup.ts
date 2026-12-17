@@ -1,4 +1,4 @@
-import { prisma } from '../lib/prisma';
+import { prisma } from '../lib/prisma.js';
 
 /**
  * Pembersihan harian (spec bagian 9):
@@ -23,7 +23,14 @@ export async function runCleanup(now: Date = new Date()) {
   };
 }
 
-if (require.main === module) {
+// Guard typeof: file ini juga diimpor handler serverless yang jalan
+// sebagai ESM di Vercel (root package.json "type":"module"), di sana
+// require/module tidak ada. Jalan manual tetap lewat build CJS Docker.
+if (
+  typeof require !== 'undefined' &&
+  typeof module !== 'undefined' &&
+  require.main === module
+) {
   runCleanup()
     .then((result) => {
       console.log('[cleanup] selesai:', result);

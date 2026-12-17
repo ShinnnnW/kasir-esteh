@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import { env, smtpConfigured } from '../config/env';
+import { env, smtpConfigured } from '../config/env.js';
 
 /**
  * Kirim email tautan reset password lewat SMTP (nodemailer).

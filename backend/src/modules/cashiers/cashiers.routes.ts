@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { asyncHandler, errors } from '../../middleware/errorHandler';
-import { requireAuth } from '../../middleware/requireAuth';
-import { requireRole } from '../../middleware/requireRole';
-import * as cashiersService from './cashiers.service';
+import { asyncHandler, errors } from '../../middleware/errorHandler.js';
+import { requireAuth } from '../../middleware/requireAuth.js';
+import { requireRole } from '../../middleware/requireRole.js';
+import * as cashiersService from './cashiers.service.js';
 
 const createCashierSchema = z.object({
   fullName: z

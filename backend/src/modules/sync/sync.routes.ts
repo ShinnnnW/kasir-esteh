@@ -1,10 +1,10 @@
 import { Router, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { asyncHandler, errors } from '../../middleware/errorHandler';
-import { requireAuth } from '../../middleware/requireAuth';
-import * as syncService from './sync.service';
-import type { SyncPushInput } from './sync.service';
+import { asyncHandler, errors } from '../../middleware/errorHandler.js';
+import { requireAuth } from '../../middleware/requireAuth.js';
+import * as syncService from './sync.service.js';
+import type { SyncPushInput } from './sync.service.js';
 
 // ------------------------------------------------------------ rate limit ---
 

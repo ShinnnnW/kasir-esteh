@@ -1,8 +1,8 @@
 import { Prisma, type User } from '@prisma/client';
-import { prisma } from '../../lib/prisma';
-import { AppError, errors } from '../../middleware/errorHandler';
-import { assertPasswordPolicy, hashPassword } from '../auth/password';
-import { normalizeEmail, revokeAllRefreshTokens } from '../auth/auth.service';
+import { prisma } from '../../lib/prisma.js';
+import { AppError, errors } from '../../middleware/errorHandler.js';
+import { assertPasswordPolicy, hashPassword } from '../auth/password.js';
+import { normalizeEmail, revokeAllRefreshTokens } from '../auth/auth.service.js';
 
 function toCashierSummary(user: User) {
   return {

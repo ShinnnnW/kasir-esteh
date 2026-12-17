@@ -1,8 +1,8 @@
-import { createApp } from './app';
-import { env } from './config/env';
-import { prisma } from './lib/prisma';
-import { warmupDummyHash } from './modules/auth/password';
-import { runCleanup } from './jobs/cleanup';
+import { createApp } from './app.js';
+import { env } from './config/env.js';
+import { prisma } from './lib/prisma.js';
+import { warmupDummyHash } from './modules/auth/password.js';
+import { runCleanup } from './jobs/cleanup.js';
 
 async function main() {
   // Siapkan hash palsu sejak awal supaya login pertama berwaktu wajar.

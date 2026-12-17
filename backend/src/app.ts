@@ -2,14 +2,14 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import { appOrigins, env } from './config/env';
-import { prisma } from './lib/prisma';
-import { authRouter } from './modules/auth/auth.routes';
-import { cashiersRouter } from './modules/cashiers/cashiers.routes';
-import { syncRouter } from './modules/sync/sync.routes';
-import { requireAuth } from './middleware/requireAuth';
-import { asyncHandler, errorHandler, notFoundHandler } from './middleware/errorHandler';
-import * as authService from './modules/auth/auth.service';
+import { appOrigins, env } from './config/env.js';
+import { prisma } from './lib/prisma.js';
+import { authRouter } from './modules/auth/auth.routes.js';
+import { cashiersRouter } from './modules/cashiers/cashiers.routes.js';
+import { syncRouter } from './modules/sync/sync.routes.js';
+import { requireAuth } from './middleware/requireAuth.js';
+import { asyncHandler, errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import * as authService from './modules/auth/auth.service.js';
 
 export function createApp() {
   const app = express();

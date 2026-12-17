@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { Role } from '@prisma/client';
-import { prisma } from '../lib/prisma';
-import { errors } from './errorHandler';
-import { verifyAccessToken } from '../modules/auth/tokens';
+import { prisma } from '../lib/prisma.js';
+import { errors } from './errorHandler.js';
+import { verifyAccessToken } from '../modules/auth/tokens.js';
 
 export interface AuthUser {
   id: string;
