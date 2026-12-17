@@ -56,7 +56,7 @@ const envSchema = z.object({
   COOKIE_DOMAIN: optionalNonEmpty,
   // "lax" untuk domain induk sama; "none" hanya bila terpaksa beda domain
   // (spec bagian 2). "none" selalu dipasangkan dengan Secure.
-  COOKIE_SAMESITE: z.enum(['lax', 'none', 'strict']).default('lax'),
+  COOKIE_SAMESITE: z.preprocess((v) => (typeof v === 'string' ? v.toLowerCase() : v), z.enum(['lax', 'none', 'strict'])).default('lax'),
   // Default true (wajib di produksi/HTTPS). Hanya matikan untuk dev lokal
   // non-localhost tanpa HTTPS.
   COOKIE_SECURE: z
