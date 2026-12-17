@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check } from 'lucide-react';
+import { Check, Download, Printer, Share2 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { makeDynamicQrisPayload, validateQrisPayload } from '../utils/qris';
 import { db, peekNextOrderNumber, SETTINGS_ID, StockError } from '../db/db';
@@ -10,6 +10,7 @@ import { ORDER_TYPE_LABEL } from '../types';
 import { formatRupiah } from '../utils/format';
 import { computeCash, formatCashInput, parseCashInput, quickCashAmounts } from '../utils/cash';
 import { variantLabel } from '../utils/variant';
+import { receiptLines, receiptPng, receiptText } from '../utils/receipt';
 import { useOrderTotals } from '../components/order/OrderPanel';
 import { currentCashier, notifyOrderDone } from '../sync/store';
 
@@ -382,36 +383,113 @@ export function SuccessModal() {
   const order = useUi((s) => s.successOrder);
   const setSuccessOrder = useUi((s) => s.setSuccessOrder);
   const setPage = useUi((s) => s.setPage);
+  const toast = useUi((s) => s.toast);
+  const settings = useLiveQuery(() => db.settings.get(SETTINGS_ID), [], undefined);
   if (!order) return null;
+  const shopName = settings?.shopName || 'Es Teh';
+  const lines = receiptLines(order, shopName);
+
+  const handleShare = async () => {
+    try {
+      const blob = await receiptPng(order, shopName);
+      const file = new File([blob], `struk-${order.number.replace('#', '')}.png`, {
+        type: 'image/png',
+      });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `Struk ${order.number}` });
+      } else if (navigator.share) {
+        await navigator.share({ title: `Struk ${order.number}`, text: receiptText(order, shopName) });
+      } else {
+        toast('Share tidak tersedia di browser ini. Pakai tombol Unduh.', 'error');
+      }
+    } catch {
+      // User membatalkan share: diam saja.
+    }
+  };
+
+  const handleDownload = async () => {
+    try {
+      const blob = await receiptPng(order, shopName);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `struk-${order.number.replace('#', '')}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch {
+      toast('Struk gagal dibuat. Coba lagi.', 'error');
+    }
+  };
+
+  const handlePrint = () => {
+    const w = window.open('', '_blank', 'width=420,height=640');
+    if (!w) {
+      toast('Cetak tidak bisa dibuka di sini. Pakai Unduh lalu cetak gambarnya.', 'error');
+      return;
+    }
+    const esc = (t: string) =>
+      t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    w.document.write(
+      `<!doctype html><html><head><title>Struk ${esc(order.number)}</title>` +
+        `<style>@page{size:80mm auto;margin:4mm}body{font-family:monospace;font-size:12px;white-space:pre-wrap;margin:0}</style>` +
+        `</head><body>${esc(receiptText(order, shopName))}</body></html>`,
+    );
+    w.document.close();
+    w.focus();
+    w.print();
+  };
+
   return (
     <div
-      className="fixed inset-0 z-[65] flex items-center justify-center bg-es p-4"
+      className="fixed inset-0 z-[65] overflow-y-auto bg-es p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Pembayaran berhasil"
     >
-      <div className="w-full max-w-sm rounded-panel border border-garis bg-kertas p-6 text-center shadow-panel">
+      <div className="mx-auto w-full max-w-sm rounded-panel border border-garis bg-kertas p-6 shadow-panel">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-daun text-kertas">
           <Check size={32} strokeWidth={1.75} />
         </div>
-        <h2 className="mt-4 text-xl font-semibold">Pembayaran dicatat</h2>
-        <p className="uang mt-1 text-sm text-tinta/65">Order {order.number} lunas</p>
-        <p className="uang mt-3 text-[28px] font-bold leading-tight text-daun">
-          {formatRupiah(order.total)}
-        </p>
-        {order.paymentMethod === 'TUNAI' && order.change !== undefined && (
-          <p className="uang mt-2 text-sm text-tinta/65">
-            Tunai {formatRupiah(order.cashReceived ?? order.total)}, kembalian{' '}
-            <span className="font-bold text-daun">{formatRupiah(order.change)}</span>
-          </p>
-        )}
+        <h2 className="mt-4 text-center text-xl font-semibold">Pembayaran dicatat</h2>
+        <p className="uang mt-1 text-center text-sm text-tinta/65">Order {order.number} lunas</p>
+
+        <div className="mt-5 rounded-input border border-garis bg-white p-4">
+          <pre className="whitespace-pre-wrap font-mono text-[12.5px] leading-relaxed text-tinta">
+            {lines.join('\n')}
+          </pre>
+        </div>
+
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={handleShare}
+            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-tombol border border-garis font-semibold text-daun active:bg-es"
+          >
+            <Share2 size={17} strokeWidth={1.75} /> Share
+          </button>
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-tombol border border-garis font-semibold text-daun active:bg-es"
+          >
+            <Download size={17} strokeWidth={1.75} /> Unduh
+          </button>
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-tombol border border-garis font-semibold text-daun active:bg-es"
+          >
+            <Printer size={17} strokeWidth={1.75} /> Cetak
+          </button>
+        </div>
+
         <button
           type="button"
           onClick={() => {
             setSuccessOrder(null);
             setPage('home');
           }}
-          className="mt-6 min-h-[52px] w-full rounded-tombol bg-daun px-8 font-bold text-kertas"
+          className="mt-3 min-h-[52px] w-full rounded-tombol bg-daun px-8 font-bold text-kertas"
         >
           Order baru
         </button>
