@@ -26,6 +26,8 @@ function totalQtyOf(items: ActiveItem[], productId: string): number {
 interface ActiveOrderState {
   items: ActiveItem[];
   type: OrderType;
+  /** Nomor meja terpilih untuk makan di tempat, null bila belum dipilih. */
+  tableNumber: number | null;
   /** Snapshot kode diskon yang sedang dipakai, null bila tidak ada. */
   appliedDiscountCode: { code: string; mode: 'nominal' | 'persen'; value: number } | null;
   /** Metode pembayaran terpilih di panel Pesanan. QRIS default tiap order baru. */
@@ -46,6 +48,7 @@ interface ActiveOrderState {
   /** Tanpa level: hapus semua baris produk itu (mis. produk dihapus). */
   removeItem: (productId: string, level?: string) => void;
   setType: (type: OrderType) => void;
+  setTableNumber: (tableNumber: number | null) => void;
   applyDiscountCode: (code: { code: string; mode: 'nominal' | 'persen'; value: number }) => void;
   removeDiscountCode: () => void;
   setPaymentMethod: (method: PaymentMethod) => void;
@@ -57,6 +60,7 @@ export const useActiveOrder = create<ActiveOrderState>()(
     (set, get) => ({
       items: [],
       type: 'DINE_IN',
+      tableNumber: null,
       appliedDiscountCode: null,
       paymentMethod: 'DANA_QR',
       addItem: (product) => {
@@ -111,10 +115,12 @@ export const useActiveOrder = create<ActiveOrderState>()(
               : s.items.filter((i) => !sameLine(i, productId, level)),
         })),
       setType: (type) => set({ type }),
+      setTableNumber: (tableNumber) => set({ tableNumber }),
       applyDiscountCode: (appliedDiscountCode) => set({ appliedDiscountCode }),
       removeDiscountCode: () => set({ appliedDiscountCode: null }),
       setPaymentMethod: (paymentMethod) => set({ paymentMethod }),
-      clear: () => set({ items: [], type: 'DINE_IN', appliedDiscountCode: null, paymentMethod: 'DANA_QR' }),
+      clear: () =>
+        set({ items: [], type: 'DINE_IN', tableNumber: null, appliedDiscountCode: null, paymentMethod: 'DANA_QR' }),
     }),
     { name: 'kasir-esteh-order-aktif' },
   ),

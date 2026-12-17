@@ -136,7 +136,7 @@ export function ordersToExcel(orders: Order[]): Blob {
       o.number,
       d.toLocaleDateString('id-ID'),
       d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-      ORDER_TYPE_LABEL[o.type],
+      ORDER_TYPE_LABEL[o.type] + (o.tableNumber ? ` · Meja ${o.tableNumber}` : ''),
       o.cashierName ?? '',
       o.items.map((i) => `${orderItemName(i)} x${i.qty}`).join('; '),
       o.subtotal,

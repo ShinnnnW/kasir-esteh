@@ -276,6 +276,7 @@ async function nextOrderNumber(now: number): Promise<string> {
 
 export interface CheckoutInput {
   type: Order['type'];
+  tableNumber?: number;
   items: { productId: string; qty: number; variantLevel?: string }[];
   discount: number;
   discountCode?: string;
@@ -347,6 +348,7 @@ export async function confirmPayment(input: CheckoutInput): Promise<Order> {
       id: uid(),
       number: await nextOrderNumber(now),
       type: input.type,
+      tableNumber: input.type === 'DINE_IN' ? input.tableNumber : undefined,
       items,
       subtotal,
       discount,
@@ -409,6 +411,7 @@ export async function cancelOrder(input: CheckoutInput): Promise<Order> {
       id: uid(),
       number: await nextOrderNumber(now),
       type: input.type,
+      tableNumber: input.type === 'DINE_IN' ? input.tableNumber : undefined,
       items,
       subtotal,
       discount,

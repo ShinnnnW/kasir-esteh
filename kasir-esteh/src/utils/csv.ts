@@ -18,7 +18,7 @@ export function ordersToCsv(orders: Order[]): string {
       o.number,
       tanggal,
       jam,
-      ORDER_TYPE_LABEL[o.type],
+      ORDER_TYPE_LABEL[o.type] + (o.tableNumber ? ` · Meja ${o.tableNumber}` : ''),
       o.status === 'PAID' ? 'Lunas' : 'Dibatalkan',
       o.cashierName ?? '',
       items,

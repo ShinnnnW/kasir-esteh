@@ -23,6 +23,7 @@ export function PaymentModal() {
   const settings = useLiveQuery(() => db.settings.get(SETTINGS_ID), [], undefined);
   const { lines, subtotal, discount, total, appliedDiscountCode } = useOrderTotals();
   const type = useActiveOrder((s) => s.type);
+  const tableNumber = useActiveOrder((s) => s.tableNumber);
   const paymentMethod = useActiveOrder((s) => s.paymentMethod);
   const clear = useActiveOrder((s) => s.clear);
   const [orderNumber, setOrderNumber] = useState('');
@@ -87,6 +88,7 @@ export function PaymentModal() {
     try {
       const order = await manualDanaProvider.confirm({
         type,
+        tableNumber: tableNumber ?? undefined,
         items: lines.map((l) => ({
           productId: l.product.id,
           qty: l.item.qty,
@@ -127,6 +129,7 @@ export function PaymentModal() {
         <h2 className="text-xl font-semibold">{isCash ? 'Pembayaran tunai' : 'Pembayaran QRIS'}</h2>
         <p className="uang mt-1 text-sm text-tinta/65">
           Order {orderNumber || 'baru'}, {ORDER_TYPE_LABEL[type].toLowerCase()}
+          {type === 'DINE_IN' && tableNumber ? `, meja ${tableNumber}` : ''}
         </p>
 
         {isCash ? (

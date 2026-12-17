@@ -47,7 +47,7 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="uang text-xl font-semibold">Order {order.number}</h2>
-            <p className="mt-1 text-sm text-tinta/65">{ORDER_TYPE_LABEL[order.type]}</p>
+            <p className="mt-1 text-sm text-tinta/65">{ORDER_TYPE_LABEL[order.type]}{order.tableNumber ? ` · Meja ${order.tableNumber}` : ''}</p>
           </div>
           <div className="flex items-center gap-2">
             <StatusBadge status={order.status} />
@@ -425,7 +425,7 @@ export default function History() {
                   {orderList.map((o) => (
                     <tr key={o.id} className="cursor-pointer hover:bg-es" onClick={() => setDetail(o)}>
                       <td className="uang whitespace-nowrap px-5 py-3 font-semibold">{o.number}</td>
-                      <td className="whitespace-nowrap px-3 py-3">{ORDER_TYPE_LABEL[o.type]}</td>
+                      <td className="whitespace-nowrap px-3 py-3">{ORDER_TYPE_LABEL[o.type]}{o.tableNumber ? ` · Meja ${o.tableNumber}` : ''}</td>
                       <td className="whitespace-nowrap px-3 py-3">
                         <StatusBadge status={o.status} />
                       </td>

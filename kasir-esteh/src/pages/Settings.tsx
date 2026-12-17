@@ -907,7 +907,7 @@ export default function SettingsPage() {
                     <p className="uang font-semibold">
                       {order.number}
                       <span className="ml-2 text-sm font-normal text-tinta/65">
-                        {ORDER_TYPE_LABEL[order.type]}
+                        {ORDER_TYPE_LABEL[order.type]}{order.tableNumber ? ` · Meja ${order.tableNumber}` : ''}
                       </span>
                     </p>
                     <p className="truncate text-sm text-tinta/65">

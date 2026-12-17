@@ -37,6 +37,8 @@ export default function OrderPanel({ onClose }: { onClose?: () => void }) {
   const { lines, subtotal, discount, total, itemCount, appliedDiscountCode } = useOrderTotals();
   const type = useActiveOrder((s) => s.type);
   const setType = useActiveOrder((s) => s.setType);
+  const tableNumber = useActiveOrder((s) => s.tableNumber);
+  const setTableNumber = useActiveOrder((s) => s.setTableNumber);
   const setQty = useActiveOrder((s) => s.setQty);
   const setVariantLevel = useActiveOrder((s) => s.setVariantLevel);
   const removeItem = useActiveOrder((s) => s.removeItem);
@@ -97,6 +99,7 @@ export default function OrderPanel({ onClose }: { onClose?: () => void }) {
       onConfirm: async () => {
         await cancelOrder({
           type,
+          tableNumber: tableNumber ?? undefined,
           items: lines.map((l) => ({
             productId: l.product.id,
             qty: l.item.qty,
@@ -181,6 +184,28 @@ export default function OrderPanel({ onClose }: { onClose?: () => void }) {
             </button>
           ))}
         </div>
+        {type === 'DINE_IN' && (
+          <div className="mt-3">
+            <p className="mb-1.5 text-[13px] font-semibold text-tinta/70">Nomor meja</p>
+            <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Nomor meja">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={tableNumber === n}
+                  onClick={() => setTableNumber(tableNumber === n ? null : n)}
+                  className={`min-h-[38px] rounded-full border text-sm font-semibold ${
+                    tableNumber === n
+                      ? 'border-daun bg-daun text-kertas'
+                      : 'border-garis bg-kertas text-tinta/70 active:bg-es'
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-5 [-webkit-overflow-scrolling:touch]">

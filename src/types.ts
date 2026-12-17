@@ -57,6 +57,8 @@ export interface Order {
   id: string;
   number: string;
   type: OrderType;
+  /** Nomor meja 1-10, hanya order makan di tempat. Order lama tidak punya field ini. */
+  tableNumber?: number;
   items: OrderItem[];
   subtotal: number;
   discount: number;
