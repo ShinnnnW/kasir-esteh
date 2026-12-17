@@ -64,7 +64,7 @@ export function refreshCookieOptions(): CookieOptions {
     httpOnly: true,
     secure: env.COOKIE_SAMESITE === 'none' ? true : env.COOKIE_SECURE,
     sameSite: env.COOKIE_SAMESITE,
-    path: '/auth',
+    path: '/',
     domain: env.COOKIE_DOMAIN,
     maxAge: REFRESH_TOKEN_TTL_MS,
   };
