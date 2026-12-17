@@ -36,7 +36,10 @@ export function createApp() {
   app.use(
     cors((req, callback) => {
       const origin = req.headers.origin;
-      const isAppOrigin = origin !== undefined && appOrigins.includes(origin);
+      const isAppOrigin =
+        origin !== undefined &&
+        (appOrigins.includes(origin) ||
+          /^https:\/\/kasir-es-teh-github[a-z0-9-]*\.vercel\.app$/.test(origin));
       const allowed = origin === undefined || origin === 'null' || isAppOrigin;
       callback(null, {
         origin: allowed,
